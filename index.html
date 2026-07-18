@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interconexión Planta_Carmelo · El Cerro — Telemetría y control automático</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --ink:#0C1F2B; --ink-2:#23414E; --paper:#EFF3F4; --surface:#FFFFFF;
+  --line:#D6E0E3; --agua:#0E8C9B; --agua-deep:#0A5C66; --agua-soft:#8FC8D1;
+  --energia:#C77A12; --energia-soft:#E7B873; --alarma:#BE362B; --ok:#3B7A4B;
+  --muted:#5C7079; --muted-2:#82959C;
+  --mono:'IBM Plex Mono',ui-monospace,monospace; --disp:'Space Grotesk',sans-serif; --body:'Inter',sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--body);color:var(--ink);background:var(--paper);line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--disp);font-weight:600;line-height:1.15;margin:0}
+a{color:var(--agua-deep)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+.mono{font-family:var(--mono)}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:40;background:rgba(12,31,43,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.08)}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:54px}
+.topbar .brand{font-family:var(--mono);font-size:13px;letter-spacing:.06em;color:#CFE3E6;text-transform:uppercase}
+.topbar .brand b{color:var(--agua-soft);font-weight:500}
+.topbar nav{display:flex;gap:20px}
+.topbar nav a{font-size:13px;color:#9FB6BC;text-decoration:none}
+.topbar nav a:hover{color:#fff}
+@media(max-width:720px){.topbar nav{display:none}}
+
+/* hero */
+.hero{background:var(--ink);color:#E7EEF0;padding:54px 0 40px;border-bottom:3px solid var(--agua)}
+.hero .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--agua-soft);margin-bottom:14px}
+.hero h1{font-size:clamp(30px,5vw,52px);font-weight:700;color:#fff;letter-spacing:-.01em;max-width:18ch}
+.hero .lede{margin-top:16px;font-size:clamp(16px,2.2vw,19px);color:#B9CBD0;max-width:62ch}
+.schematic{margin:34px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chip{font-family:var(--mono);font-size:12px;padding:6px 11px;border:1px solid rgba(143,200,209,.35);border-radius:2px;color:#CFE3E6;background:rgba(14,140,155,.10)}
+
+/* sections */
+section{padding:56px 0}
+section + section{border-top:1px solid var(--line)}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--agua-deep);margin-bottom:10px}
+.kicker .num{color:var(--muted-2);margin-right:10px}
+section h2{font-size:clamp(24px,3.4vw,34px);font-weight:600;max-width:24ch}
+.sub{color:var(--muted);max-width:66ch;margin-top:12px}
+p{margin:14px 0}
+.lead-note{border-left:3px solid var(--agua);background:var(--surface);padding:16px 20px;margin:22px 0;border-radius:0 6px 6px 0}
+.lead-note strong{color:var(--agua-deep)}
+.warn-note{border-left:3px solid var(--energia);background:#FBF3E6;padding:16px 20px;margin:22px 0;border-radius:0 6px 6px 0;color:#6B4408}
+
+/* facts grid */
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:26px}
+@media(max-width:680px){.facts{grid-template-columns:1fr}}
+.fact{background:var(--surface);padding:20px}
+.fact .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fact .val{font-family:var(--disp);font-size:19px;font-weight:600;margin-top:6px;color:var(--ink)}
+.fact .val small{font-weight:500;color:var(--agua-deep);font-size:14px;font-family:var(--body)}
+
+/* card */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px}
+.chart-card{margin-top:26px}
+.chart-box{position:relative;height:340px}
+@media(max-width:600px){.chart-box{height:280px}}
+
+/* interactive controls */
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:8px}
+@media(max-width:680px){.controls{grid-template-columns:1fr}}
+.ctrl label{display:flex;justify-content:space-between;font-size:13px;font-weight:500;margin-bottom:6px}
+.ctrl label .v{font-family:var(--mono);color:var(--agua-deep)}
+input[type=range]{width:100%;accent-color:var(--agua);height:4px}
+.modes{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:4px 0 2px}
+.modes button{font-family:var(--mono);font-size:12px;padding:8px 14px;border:0;background:var(--surface);color:var(--muted);cursor:pointer}
+.modes button.active{background:var(--agua);color:#fff}
+.modes button:focus-visible{outline:2px solid var(--energia);outline-offset:-2px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+@media(max-width:680px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--paper);border-radius:8px;padding:14px}
+.stat .n{font-family:var(--disp);font-size:24px;font-weight:700;color:var(--ink)}
+.stat .n.flag{color:var(--alarma)}
+.stat .u{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:2px}
+.stat .t{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.35}
+
+/* control architecture flow */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin-top:26px}
+.fnode{flex:1;min-width:150px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;position:relative}
+.fnode h4{font-size:15px}
+.fnode p{font-size:13px;color:var(--muted);margin:6px 0 0}
+.fnode .tag{font-family:var(--mono);font-size:10px;color:var(--agua-deep);letter-spacing:.05em}
+.farrow{display:flex;align-items:center;color:var(--agua);font-size:22px;padding:0 8px}
+@media(max-width:720px){.farrow{transform:rotate(90deg);padding:6px 0;width:100%;justify-content:center}.fnode{min-width:100%}}
+.override-row{margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:680px){.override-row{grid-template-columns:1fr}}
+.ov{background:#F0F8F8;border:1px solid #CDE4E5;border-radius:8px;padding:14px}
+.ov .tag{font-family:var(--mono);font-size:11px;color:var(--agua-deep)}
+.ov h4{font-size:14px;margin-top:4px}
+.ov p{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+
+/* tables */
+.tablewrap{overflow-x:auto;margin-top:24px;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px}
+thead th{background:var(--ink);color:#DCE8EA;font-family:var(--mono);font-weight:500;font-size:11px;letter-spacing:.05em;text-transform:uppercase;text-align:left;padding:11px 14px}
+tbody td{padding:11px 14px;border-top:1px solid var(--line);vertical-align:top}
+tbody tr:nth-child(even){background:#F7FAFA}
+td .tg{font-family:var(--mono);font-weight:500;color:var(--agua-deep)}
+.ce td{text-align:center}
+.ce td:first-child{text-align:left;font-weight:500}
+.ce .x{color:var(--alarma);font-weight:700;font-family:var(--mono)}
+
+/* telemetry diagram */
+.net{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;margin-top:26px}
+.netbox{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;text-align:center;min-width:160px}
+.netbox .tag{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.06em}
+.netbox h4{font-size:15px;margin-top:6px}
+.netbox p{font-size:12px;color:var(--muted);margin:4px 0 0}
+.netlink{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--agua);font-family:var(--mono);font-size:11px;min-width:120px}
+.netlink .l1{color:var(--ink);font-weight:500}
+.netlink svg{width:100%;height:24px}
+@media(max-width:720px){.net{flex-direction:column}.netlink{flex-direction:row}.netlink svg{width:40px}}
+
+/* protections */
+.prot{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:26px}
+@media(max-width:680px){.prot{grid-template-columns:1fr}}
+.pcard{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--agua);border-radius:0 8px 8px 0;padding:18px}
+.pcard.hi{border-left-color:var(--alarma)}
+.pcard .tg{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.pcard h4{font-size:15px;margin-top:4px}
+.pcard p{font-size:13px;color:var(--muted);margin:8px 0 0}
+
+/* pending */
+.todo{list-style:none;padding:0;margin:24px 0 0}
+.todo li{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:10px;font-size:14px;display:flex;gap:12px}
+.todo li::before{content:"○";color:var(--energia);font-family:var(--mono)}
+
+footer{background:var(--ink);color:#90A8AE;padding:30px 0;font-size:13px;font-family:var(--mono)}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+/* flow animation */
+.flowline{stroke-dasharray:6 10;animation:dash 1.4s linear infinite}
+.flowline.slow{animation-duration:2.2s}
+.pulse{transform-origin:center;animation:pulse 1.8s ease-in-out infinite}
+@keyframes dash{to{stroke-dashoffset:-32}}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.flowline,.pulse{animation:none}}
+:focus-visible{outline:2px solid var(--energia);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">
+  <div class="brand"><b>ACUACAR</b> · interconexión Carmelo / Cerro</div>
+  <nav>
+    <a href="#curva">Curva</a><a href="#control">Control</a><a href="#senales">Señales</a><a href="#causa">Causa-efecto</a><a href="#red">Telemetría</a>
+  </nav>
+</div></div>
+
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">Telemetría y control automático · Rev. 1</div>
+  <h1>Aliviar Planta_Carmelo cediendo caudal a El Cerro, sin tocar el servicio.</h1>
+  <p class="lede">Un booster regulado por variador sube la presión en el nodo de interconexión para que El Cerro entregue su capacidad ociosa (~400 m³/h) y Planta_Carmelo pase de su media habitual de 1100 a 700 m³/h. El control lee el caudal de Carmelo en tiempo real y ajusta la frecuencia, con protecciones que ceden ante la cavitación y la capacidad real de El Cerro.</p>
+
+  <div class="schematic">
+  <svg viewBox="0 0 900 250" width="100%" role="img" aria-label="Esquema de interconexión: línea de Planta Carmelo por gravedad y línea de El Cerro bombeada con booster, convergiendo en un nodo.">
+    <!-- Carmelo (gravity, top) -->
+    <text x="60" y="55" fill="#8FC8D1" font-family="IBM Plex Mono" font-size="13">PLANTA_CARMELO · gravedad</text>
+    <line x1="60" y1="75" x2="560" y2="75" stroke="#3C6975" stroke-width="10" stroke-linecap="round"/>
+    <line class="flowline slow" x1="60" y1="75" x2="560" y2="75" stroke="#8FC8D1" stroke-width="3"/>
+    <text x="60" y="100" fill="#E7EEF0" font-family="Space Grotesk" font-size="16" font-weight="600">1100 → 700 m³/h</text>
+
+    <!-- Cerro (pumped, bottom) -->
+    <text x="60" y="185" fill="#E7B873" font-family="IBM Plex Mono" font-size="13">EL CERRO · bombeada</text>
+    <line x1="60" y1="205" x2="350" y2="205" stroke="#7A5520" stroke-width="10" stroke-linecap="round"/>
+    <line class="flowline" x1="60" y1="205" x2="350" y2="205" stroke="#E7B873" stroke-width="3"/>
+    <!-- booster -->
+    <rect x="352" y="186" width="76" height="38" rx="6" fill="#23414E" stroke="#E7B873" stroke-width="1.5"/>
+    <circle class="pulse" cx="390" cy="205" r="11" fill="none" stroke="#E7B873" stroke-width="2"/>
+    <text x="390" y="245" fill="#E7B873" font-family="IBM Plex Mono" font-size="12" text-anchor="middle">VFD + booster</text>
+    <line x1="430" y1="205" x2="560" y2="205" stroke="#7A5520" stroke-width="10" stroke-linecap="round"/>
+    <line class="flowline" x1="430" y1="205" x2="560" y2="205" stroke="#E7B873" stroke-width="3"/>
+    <text x="455" y="180" fill="#E7EEF0" font-family="Space Grotesk" font-size="16" font-weight="600">+400 m³/h</text>
+
+    <!-- riser + node -->
+    <line x1="560" y1="75" x2="560" y2="205" stroke="#5C7079" stroke-width="6"/>
+    <rect x="585" y="110" width="120" height="60" rx="8" fill="#0E8C9B"/>
+    <text x="645" y="138" fill="#fff" font-family="Space Grotesk" font-size="15" font-weight="600" text-anchor="middle">Nodo</text>
+    <text x="645" y="156" fill="#CDEFF3" font-family="IBM Plex Mono" font-size="11" text-anchor="middle">15 mca</text>
+    <line x1="560" y1="140" x2="585" y2="140" stroke="#0E8C9B" stroke-width="6"/>
+    <!-- demand -->
+    <line x1="705" y1="140" x2="820" y2="140" stroke="#3C6975" stroke-width="10" stroke-linecap="round"/>
+    <line class="flowline" x1="705" y1="140" x2="820" y2="140" stroke="#8FC8D1" stroke-width="3"/>
+    <text x="820" y="130" fill="#9FB6BC" font-family="IBM Plex Mono" font-size="12" text-anchor="end">demanda zona</text>
+  </svg>
+  </div>
+
+  <div class="chips">
+    <span class="chip">SP dinámico = curva − 400</span>
+    <span class="chip">Feedforward + PID</span>
+    <span class="chip">Selector de mínimo (override)</span>
+    <span class="chip">Modbus TCP · radio + celular</span>
+    <span class="chip">Válvulas de retención</span>
+  </div>
+</div></header>
+
+<main>
+
+<section id="objetivo"><div class="wrap">
+  <div class="kicker"><span class="num">01</span>El problema y el objetivo</div>
+  <h2>El Cerro tiene agua de sobra; a Carmelo le falta.</h2>
+  <p class="sub">La interconexión obliga a que El Cerro entregue al sistema la capacidad que hoy no se explota, mejorando la prestación del servicio y descargando la línea por gravedad de Planta_Carmelo.</p>
+  <p>Ambas líneas convergen en un nodo común. La de Carmelo llega por gravedad desde Paraguay; la de El Cerro es impulsión bombeada desde la EBAP de la PTAP. Para forzar el trasvase, un booster con variador eleva la carga piezométrica del nodo por encima de los <strong>15 mca</strong> habituales: al subir la presión en el punto de unión, se frena el aporte por gravedad de Carmelo y el déficit lo cubre El Cerro.</p>
+  <div class="lead-note">
+    <strong>Balance de masa.</strong> Con la demanda aguas abajo fijada por el consumo, reducir Carmelo en 400 m³/h obliga a El Cerro a aportar +400. No se reduce el caudal total: se redistribuye el origen. Por eso la <strong>capacidad de El Cerro</strong> es la restricción que decide si el objetivo es alcanzable en cada hora — no una protección secundaria.
+  </div>
+</div></section>
+
+<section id="base"><div class="wrap">
+  <div class="kicker"><span class="num">02</span>Base de diseño confirmada</div>
+  <h2>Lo que ya está cerrado.</h2>
+  <div class="facts">
+    <div class="fact"><div class="lbl">Caudal Carmelo</div><div class="val">1100 → 700 m³/h <small>media (curva − 400)</small></div></div>
+    <div class="fact"><div class="lbl">Aporte El Cerro</div><div class="val">~400 m³/h <small>remanente ocioso, ≤ capacidad</small></div></div>
+    <div class="fact"><div class="lbl">Presión en el nodo</div><div class="val">15 mca <small>habitual antes de interconectar</small></div></div>
+    <div class="fact"><div class="lbl">Comunicación RTU↔SCADA</div><div class="val">Modbus TCP <small>radioenlace directo + celular</small></div></div>
+    <div class="fact"><div class="lbl">Variador</div><div class="val">VFD por Modbus <small>referencia, estado y falla</small></div></div>
+    <div class="fact"><div class="lbl">Protección de reverso</div><div class="val">Válvulas de retención <small>+ anticavitación por PIT-201</small></div></div>
+  </div>
+</div></section>
+
+<section id="curva"><div class="wrap">
+  <div class="kicker"><span class="num">03</span>Curva de consumo (datos reales)</div>
+  <h2>1100 es la media, no el pico.</h2>
+  <p class="sub">La curva habitual de Planta_Carmelo (patrón medido entre el 15 y 19 de abril de 2026, escalado por factor 1.46) varía de 628 m³/h a las 04:00 hasta 1433 m³/h a las 10:00, con un segundo pico a las 20:00. El booster y la tubería deben dimensionarse contra esa oscilación, no contra un valor plano.</p>
+  <div class="card chart-card"><div class="chart-box"><canvas id="chartCurva"></canvas></div></div>
+</div></section>
+
+<section id="estrategia"><div class="wrap">
+  <div class="kicker"><span class="num">04</span>Estrategia de setpoint</div>
+  <h2>Restar 400 fijos no es lo mismo a las 4 a.m. que a las 10.</h2>
+  <p class="sub">Restar un caudal fijo (Modo A) mantiene un aporte casi constante de El Cerro, cómodo para la EBAP, pero de madrugada recorta Carmelo hasta −64 %. Una reducción porcentual (Modo B) es más suave de noche, a costa de un aporte variable. Mueve los parámetros y compara.</p>
+
+  <div class="card" style="margin-top:26px">
+    <div class="modes" role="group" aria-label="Modo de reducción">
+      <button id="mA" class="active" onclick="setModo('A')">Modo A · caudal fijo</button>
+      <button id="mB" onclick="setModo('B')">Modo B · porcentaje</button>
+    </div>
+    <div class="controls" style="margin-top:14px">
+      <div class="ctrl" id="ctrlFijo">
+        <label>Reducción fija <span class="v"><span id="vFijo">400</span> m³/h</span></label>
+        <input type="range" id="sFijo" min="200" max="600" step="10" value="400" oninput="recompute()">
+      </div>
+      <div class="ctrl" id="ctrlPct" style="display:none">
+        <label>Reducción porcentual <span class="v"><span id="vPct">30</span> %</span></label>
+        <input type="range" id="sPct" min="10" max="50" step="1" value="30" oninput="recompute()">
+      </div>
+      <div class="ctrl">
+        <label>Piso de caudal Carmelo <span class="v"><span id="vPiso">300</span> m³/h</span></label>
+        <input type="range" id="sPiso" min="0" max="500" step="10" value="300" oninput="recompute()">
+      </div>
+    </div>
+    <div class="chart-box" style="height:320px;margin-top:8px"><canvas id="chartControl"></canvas></div>
+    <div class="stats">
+      <div class="stat"><div class="n" id="stMediaC">700</div><div class="u">m³/h</div><div class="t">Media Carmelo después</div></div>
+      <div class="stat"><div class="n" id="stMediaCerro">400</div><div class="u">m³/h</div><div class="t">Media aporte El Cerro</div></div>
+      <div class="stat"><div class="n" id="stMinC">300</div><div class="u">m³/h</div><div class="t">Mínimo de Carmelo</div></div>
+      <div class="stat"><div class="n" id="stMaxAporte">400</div><div class="u">m³/h</div><div class="t">Aporte máx. exigido a El Cerro</div></div>
+    </div>
+    <div class="warn-note" id="warnCerro" style="display:none">El aporte máximo exigido supera los ~400 m³/h de remanente de El Cerro. En esas horas el override <span class="mono">f_Cerro</span> recortará la frecuencia y Carmelo no llegará al setpoint.</div>
+  </div>
+</div></section>
+
+<section id="control"><div class="wrap">
+  <div class="kicker"><span class="num">05</span>Arquitectura de control</div>
+  <h2>El feedforward hace el trabajo grueso; el PID solo afina.</h2>
+  <p class="sub">El lazo es indirecto: se manipula el booster de El Cerro para controlar el caudal de Carmelo, acoplados solo por la presión del nodo. Por eso la ganancia es no lineal y se evita un PID puro de ganancia fija.</p>
+
+  <div class="flow">
+    <div class="fnode"><span class="tag">SP</span><h4>Curva − 400</h4><p>Lookup horario local; el SCADA ajusta o cambia de curva en remoto.</p></div>
+    <div class="farrow">→</div>
+    <div class="fnode"><span class="tag">FF + PID</span><h4>Caudal de Carmelo</h4><p>PV = FIT-101. El feedforward fija la frecuencia base; el PI corrige el error residual.</p></div>
+    <div class="farrow">→</div>
+    <div class="fnode"><span class="tag">MIN</span><h4>Selector de mínimo</h4><p>La frecuencia final es el menor de todos los candidatos, acotada a [f_min, f_max].</p></div>
+    <div class="farrow">→</div>
+    <div class="fnode"><span class="tag">AO</span><h4>VFD-301 → P-301</h4><p>Referencia de velocidad por Modbus al variador del booster.</p></div>
+  </div>
+
+  <p style="margin-top:26px">Cada protección regulatoria es un controlador que calcula su propia <em>frecuencia máxima permitida</em>; el selector de mínimo decide. Los paros binarios (trip) actúan por fuera, directo al variador.</p>
+  <div class="override-row">
+    <div class="ov"><span class="tag">f_NPSH</span><h4>Anticavitación</h4><p>PIT-201 en succión. Mantiene NPSHa &gt; NPSHr; umbral corregido por velocidad y caudal. Orden de paro si cae bajo el límite.</p></div>
+    <div class="ov"><span class="tag">f_Cerro</span><h4>Capacidad de El Cerro</h4><p>FIT-201. Limita la frecuencia cuando se agota el remanente: el sistema “desiste” de restar los 400.</p></div>
+    <div class="ov"><span class="tag">f_Pdesc</span><h4>Sobrepresión</h4><p>PIT-301 en descarga. Acota la carga del nodo y vigila transitorios / golpe de ariete.</p></div>
+  </div>
+</div></section>
+
+<section id="senales"><div class="wrap">
+  <div class="kicker"><span class="num">06</span>Instrumentación y señales</div>
+  <h2>Listado de señales (I/O).</h2>
+  <p class="sub">El variador se integra por Modbus (referencia, frecuencia real, marcha, falla, corriente). Las válvulas de retención son mecánicas, sin señal.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Tag</th><th>Descripción</th><th>Tipo</th><th>Rango</th><th>Interfaz</th><th>Función en el control</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tg">FIT-101</span></td><td>Caudal salida Planta Carmelo</td><td>AI</td><td>0–1500 m³/h</td><td>4-20 mA / Modbus</td><td>PV del lazo</td></tr>
+      <tr><td><span class="tg">PIT-101</span></td><td>Presión línea Carmelo</td><td>AI</td><td>0–10 bar</td><td>4-20 mA</td><td>Presencia de servicio; permisivo</td></tr>
+      <tr><td><span class="tg">FIT-201</span></td><td>Caudal impulsión El Cerro</td><td>AI</td><td>0–1500 m³/h</td><td>4-20 mA / Modbus</td><td>Capacidad de línea (override)</td></tr>
+      <tr><td><span class="tg">PIT-201</span></td><td>Presión succión del booster</td><td>AI</td><td>−1–6 bar</td><td>4-20 mA</td><td>Anticavitación → orden de paro</td></tr>
+      <tr><td><span class="tg">PIT-301</span></td><td>Presión descarga del booster</td><td>AI</td><td>0–16 bar</td><td>4-20 mA</td><td>Carga del nodo; transitorios</td></tr>
+      <tr><td><span class="tg">VFD-301</span></td><td>Variador del booster P-301</td><td>R/W</td><td>0–60 Hz</td><td>Modbus TCP</td><td>MV: referencia, freq real, marcha, falla, corriente</td></tr>
+      <tr><td><span class="tg">HS-301</span></td><td>Selector Local / Remoto</td><td>DI</td><td>—</td><td>24 VDC</td><td>Inhibe control automático</td></tr>
+      <tr><td><span class="tg">CV-101/201</span></td><td>Válvulas de retención</td><td>—</td><td>—</td><td>mecánica</td><td>Impide reverso hacia Carmelo</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="causa"><div class="wrap">
+  <div class="kicker"><span class="num">07</span>Matriz causa-efecto</div>
+  <h2>Qué hace el sistema ante cada condición.</h2>
+  <div class="tablewrap"><table class="ce">
+    <thead><tr><th>Condición</th><th>Inhibir arranque</th><th>Paro de bomba</th><th>Limitar f_máx</th><th>Reducir rampa</th><th>Mantener / curva local</th><th>Alarma</th></tr></thead>
+    <tbody>
+      <tr><td>PIT-201 baja-baja — cavitación</td><td></td><td class="x">X</td><td></td><td></td><td></td><td class="x">X</td></tr>
+      <tr><td>PIT-201 baja — margen NPSH</td><td></td><td></td><td class="x">X</td><td class="x">X</td><td></td><td class="x">X</td></tr>
+      <tr><td>FIT-201 bajo — capacidad El Cerro</td><td></td><td></td><td class="x">X</td><td></td><td></td><td class="x">X</td></tr>
+      <tr><td>PIT-101 baja — sin servicio</td><td class="x">X</td><td></td><td class="x">X</td><td></td><td></td><td class="x">X</td></tr>
+      <tr><td>FIT-101 bajo-bajo — estrangular/reverso</td><td></td><td></td><td class="x">X</td><td></td><td></td><td class="x">X</td></tr>
+      <tr><td>PIT-301 alta — sobrepresión/golpe</td><td></td><td></td><td class="x">X</td><td class="x">X</td><td></td><td class="x">X</td></tr>
+      <tr><td>VFD-301 falla</td><td></td><td class="x">X</td><td></td><td></td><td></td><td class="x">X</td></tr>
+      <tr><td>Pérdida de comunicación SCADA</td><td></td><td></td><td></td><td></td><td class="x">X</td><td class="x">X</td></tr>
+      <tr><td>FIT-101 señal mala</td><td></td><td class="x">X</td><td></td><td></td><td></td><td class="x">X</td></tr>
+      <tr><td>Modo Local</td><td class="x">X</td><td></td><td></td><td></td><td></td><td class="x">X</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="red"><div class="wrap">
+  <div class="kicker"><span class="num">08</span>Telemetría y red</div>
+  <h2>Modbus TCP sobre radioenlace, con celular de respaldo.</h2>
+  <p class="sub">La RTU en el sitio del booster concentra la instrumentación y el variador, y se comunica con el SCADA central por Modbus TCP. La curva de consumo reside localmente: si cae el enlace, el control sigue operando en autonomía con la última curva.</p>
+  <div class="net">
+    <div class="netbox"><div class="tag">SITIO BOOSTER</div><h4>RTU / PLC</h4><p>FIT/PIT, VFD-301, lazo FF+PID + override, curva local</p></div>
+    <div class="netlink"><span class="l1">Modbus TCP</span>
+      <svg viewBox="0 0 120 24" aria-hidden="true"><line x1="2" y1="8" x2="118" y2="8" stroke="#0E8C9B" stroke-width="2"/><line class="flowline" x1="2" y1="8" x2="118" y2="8" stroke="#8FC8D1" stroke-width="2"/><line x1="2" y1="18" x2="118" y2="18" stroke="#C77A12" stroke-width="2" stroke-dasharray="3 4"/></svg>
+      <span>radio · celular</span>
+    </div>
+    <div class="netbox"><div class="tag">CENTRO DE CONTROL</div><h4>SCADA central</h4><p>Históricos, ajuste de setpoint y selección de curvas en remoto</p></div>
+  </div>
+  <p style="margin-top:22px;font-size:13.5px;color:var(--muted)">Radioenlace directo como vía primaria y red celular como respaldo (o viceversa según cobertura). Watchdog de comunicación: la pérdida del enlace genera alarma pero no detiene el control.</p>
+</div></section>
+
+<section id="protecciones"><div class="wrap">
+  <div class="kicker"><span class="num">09</span>Protecciones</div>
+  <h2>El orden en que el sistema cede.</h2>
+  <div class="prot">
+    <div class="pcard hi"><span class="tg">PIT-201 · PSL-201 (opc.)</span><h4>Anticavitación — prioridad máxima</h4><p>Monitoreo de presión de succión con orden de paro desde el controlador. Recomendación opcional: presostato cableado independiente como redundancia de seguridad.</p></div>
+    <div class="pcard"><span class="tg">FIT-201</span><h4>Capacidad de El Cerro</h4><p>Si se agota el remanente, el override limita la frecuencia antes que insistir en un trasvase que la línea no puede dar.</p></div>
+    <div class="pcard"><span class="tg">PIT-101</span><h4>Sin servicio en Carmelo</h4><p>Inhibe el arranque del booster: inyectar contrapresión sin presión de origen es inútil y potencialmente peligroso.</p></div>
+    <div class="pcard"><span class="tg">CV · FIT-101</span><h4>Reverso / estrangulamiento</h4><p>Válvulas de retención más piso de setpoint impiden vaciar o invertir la línea por gravedad.</p></div>
+  </div>
+</div></section>
+
+<section id="pendientes"><div class="wrap">
+  <div class="kicker"><span class="num">10</span>Pendientes</div>
+  <h2>Lo que falta para cerrar la ingeniería de detalle.</h2>
+  <ul class="todo">
+    <li>Curva de la bomba booster y NPSHr(Q, N) para fijar f_min/f_max y el margen de succión.</li>
+    <li>Cotas, longitudes, diámetros y material de cada tramo (más allá de los 15 mca en el nodo) para modelar la autoridad real de la frecuencia.</li>
+    <li>Capacidad y curva de la EBAP El Cerro para validar que el remanente ~400 está disponible hora a hora.</li>
+    <li>Definición del piso operativo de Carmelo y análisis de transitorios / golpe de ariete en arranque y paro.</li>
+    <li>Confirmar redundancia radio / celular y mapa de registros Modbus del variador y los instrumentos.</li>
+  </ul>
+</div></section>
+
+</main>
+
+<footer><div class="wrap">
+  <span>Interconexión Planta_Carmelo · El Cerro — Rev. 1</span>
+  <span>Telemetría y control automático · documento de trabajo</span>
+</div></footer>
+
+<script>
+const hours = Array.from({length:24},(_,i)=>i+1);
+const hab = [661.2,676.4,645.3,628.1,740.0,887.4,1242.2,1319.3,1394.8,1433.4,1404.7,1391.6,1347.1,1319.2,1260.0,1176.6,1126.9,1137.0,1065.6,1256.1,1165.0,1152.0,1028.1,932.2];
+const meas = hab.map(v=>+(v/1.46).toFixed(1));
+const C = {ink:'#0C1F2B',agua:'#0E8C9B',aguaSoft:'#8FC8D1',energia:'#C77A12',muted:'#5C7079',line:'#D6E0E3'};
+Chart.defaults.font.family = "'Inter',sans-serif";
+Chart.defaults.color = C.muted;
+
+const gridCfg = {grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:11}}};
+
+new Chart(document.getElementById('chartCurva'),{
+  type:'line',
+  data:{labels:hours,datasets:[
+    {label:'Q habitual (m³/h)',data:hab,borderColor:C.agua,backgroundColor:'rgba(14,140,155,.10)',fill:true,tension:.35,borderWidth:2.5,pointRadius:0},
+    {label:'Q medido (m³/h)',data:meas,borderColor:C.energia,borderDash:[5,4],fill:false,tension:.35,borderWidth:2,pointRadius:0}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{labels:{boxWidth:14,font:{size:12}}},tooltip:{callbacks:{title:i=>i[0].label+':00 h'}}},
+    scales:{x:{...gridCfg,title:{display:true,text:'Hora del día'}},y:{...gridCfg,title:{display:true,text:'m³/h'}}}}
+});
+
+let modo='A';
+const $=id=>document.getElementById(id);
+function setModo(m){
+  modo=m;
+  $('mA').classList.toggle('active',m==='A'); $('mB').classList.toggle('active',m==='B');
+  $('ctrlFijo').style.display = m==='A'?'':'none';
+  $('ctrlPct').style.display = m==='B'?'':'none';
+  recompute();
+}
+
+const ctrlChart = new Chart(document.getElementById('chartControl'),{
+  type:'line',
+  data:{labels:hours,datasets:[
+    {label:'Q habitual',data:hab,borderColor:C.muted,borderWidth:1.5,borderDash:[4,4],fill:false,tension:.35,pointRadius:0},
+    {label:'SP Carmelo',data:[],borderColor:C.agua,backgroundColor:'rgba(14,140,155,.10)',fill:'+1',tension:.35,borderWidth:2.5,pointRadius:0},
+    {label:'Aporte El Cerro',data:[],borderColor:C.energia,backgroundColor:'rgba(199,122,18,.12)',fill:'origin',tension:.35,borderWidth:2,pointRadius:0}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{labels:{boxWidth:14,font:{size:12}}},tooltip:{callbacks:{title:i=>i[0].label+':00 h'}}},
+    scales:{x:{...gridCfg,title:{display:true,text:'Hora del día'}},y:{...gridCfg,title:{display:true,text:'m³/h'},beginAtZero:true}}}
+});
+
+function recompute(){
+  const piso = +$('sPiso').value; $('vPiso').textContent = piso;
+  let sp, aporte;
+  if(modo==='A'){
+    const fijo = +$('sFijo').value; $('vFijo').textContent = fijo;
+    sp = hab.map(v=>Math.max(piso, v-fijo));
+  } else {
+    const pct = +$('sPct').value; $('vPct').textContent = pct;
+    sp = hab.map(v=>Math.max(piso, v*(1-pct/100)));
+  }
+  aporte = hab.map((v,i)=>+(v-sp[i]).toFixed(1));
+  sp = sp.map(v=>+v.toFixed(1));
+  ctrlChart.data.datasets[1].data = sp;
+  ctrlChart.data.datasets[2].data = aporte;
+  ctrlChart.update('none');
+  const mean = a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const maxAp = Math.max(...aporte);
+  $('stMediaC').textContent = Math.round(mean(sp));
+  $('stMediaCerro').textContent = Math.round(mean(aporte));
+  $('stMinC').textContent = Math.round(Math.min(...sp));
+  const elMax = $('stMaxAporte'); elMax.textContent = Math.round(maxAp);
+  const exceeds = maxAp > 400.5;
+  elMax.classList.toggle('flag',exceeds);
+  $('warnCerro').style.display = exceeds?'block':'none';
+}
+recompute();
+</script>
+</body>
+</html>

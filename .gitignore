@@ -1,0 +1,8 @@
+venv/
+__pycache__/
+*.pyc
+.secret
+sites.json
+gunicorn.ctl
+hosted_sites/
+.claude/
