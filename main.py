@@ -12,7 +12,6 @@ from datetime import datetime
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Header, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-import random
 
 app = FastAPI()
 
@@ -181,7 +180,7 @@ html_landing = """
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Plataforma de Despliegue Web</title>
+    <title>Hosting WEB - Welcome To The Future</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -189,13 +188,91 @@ html_landing = """
         .hero-pattern { background-image: radial-gradient(#6366f1 0.5px, transparent 0.5px); background-size: 20px 20px; }
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 50; }
         .modal.active { display: flex; }
+        /* Escenario del logo: en reposo es claro y sobrio; al enfocarlo o pasar
+           el puntero conmuta a "núcleo encendido" (fondo profundo, acentos cyan). */
+        .mark-stage {
+            --bg: #ffffff;
+            --shield-fill: #eef2ff;
+            --shield-a: #6366f1;
+            --shield-b: #4338ca;
+            --line: #4f46e5;
+            --unit-fill: #ffffff;
+            --unit-bar: #818cf8;
+            --trace: #c7d2fe;
+            --pulse: #06b6d4;
+            --accent: #22d3ee;
+            --chip: #4f46e5;
+            --chip-core: #818cf8;
+            --win-fill: #ffffff;
+            --win-bar: #818cf8;
+            --win-text: #c7d2fe;
+            --pulse-speed: 3s;
+            --glow: none;
+            background: var(--bg);
+            border: 1px solid #f3f4f6;
+            border-radius: .75rem;
+            padding: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(15, 23, 42, .08);
+            transition: background .5s ease, box-shadow .5s ease, border-color .5s ease;
+        }
+        .mark-stage:hover, .mark-stage:focus-visible, .mark-stage:active {
+            --bg: radial-gradient(120% 120% at 50% 0%, #1e1b4b 0%, #0b1020 70%);
+            --shield-fill: #1b1b4d;
+            --shield-a: #a5b4fc;
+            --shield-b: #22d3ee;
+            --line: #a5b4fc;
+            --unit-fill: #0f172a;
+            --unit-bar: #6366f1;
+            --trace: #3730a3;
+            --pulse: #22d3ee;
+            --accent: #67e8f9;
+            --chip: #7c3aed;
+            --chip-core: #22d3ee;
+            --win-fill: #0f172a;
+            --win-bar: #6366f1;
+            --win-text: #334155;
+            --pulse-speed: 1.1s;
+            --glow: drop-shadow(0 0 5px var(--accent));
+            border-color: #312e81;
+            box-shadow: 0 25px 50px -12px rgba(67, 56, 202, .45);
+        }
+        .mark-stage:focus-visible { outline: 2px solid #4f46e5; outline-offset: 3px; }
+        .mark-stage svg path, .mark-stage svg rect, .mark-stage svg circle {
+            transition: fill .5s ease, stroke .5s ease;
+        }
+        .mark-w2 rect { transition-delay: .07s; } .mark-w3 rect { transition-delay: .14s; } .mark-w4 rect { transition-delay: .21s; }
+        .mark-core { transform-origin: 280px 124px; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+        .mark-stage:hover .mark-core, .mark-stage:focus-visible .mark-core, .mark-stage:active .mark-core { transform: scale(1.05); }
+        @keyframes mark-flow { to { stroke-dashoffset: -100; } }
+        @keyframes mark-led { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+        .mark-pulse { stroke-dasharray: 5 95; animation: mark-flow var(--pulse-speed) linear infinite; filter: var(--glow); }
+        .mark-d1 { animation-delay: -.4s; } .mark-d2 { animation-delay: -1.2s; } .mark-d3 { animation-delay: -2s; }
+        .mark-led { animation: mark-led 2.4s ease-in-out infinite; filter: var(--glow); }
+        .mark-e1 { animation-delay: .6s; } .mark-e2 { animation-delay: 1.2s; }
+        @media (prefers-reduced-motion: reduce) {
+            .mark-pulse, .mark-led { animation: none; }
+            .mark-pulse { stroke-dasharray: none; opacity: .45; }
+            .mark-core { transition: none; }
+            .mark-stage:hover .mark-core, .mark-stage:focus-visible .mark-core { transform: none; }
+        }
     </style>
 </head>
 <body class="hero-pattern min-h-screen text-gray-800">
 
     <nav class="bg-white shadow-sm p-4 sticky top-0 z-40">
         <div class="max-w-6xl mx-auto flex justify-between items-center">
-            <h1 class="text-2xl font-bold text-indigo-700"><i class="fas fa-server"></i> WebHost Local</h1>
+            <h1 class="text-lg sm:text-2xl font-bold text-indigo-700 flex items-center gap-2">
+                <svg viewBox="0 0 64 64" class="w-8 h-8" aria-hidden="true">
+                    <path d="M32,5 L9,15 C9,38 18,51 32,59 C46,51 55,38 55,15 Z" fill="#eef2ff" stroke="#4f46e5" stroke-width="4" stroke-linejoin="round"/>
+                    <g fill="#fff" stroke="#4f46e5" stroke-width="3">
+                        <rect x="18" y="16" width="28" height="9" rx="3"/>
+                        <rect x="18" y="28" width="28" height="9" rx="3"/>
+                    </g>
+                    <rect x="25" y="41" width="14" height="9" rx="2.5" fill="#4f46e5"/>
+                    <circle cx="32" cy="45.5" r="2.2" fill="#22d3ee"/>
+                </svg>
+                <span>Hosting WEB <span class="text-gray-400 font-normal">-</span> Welcome To The Future</span>
+            </h1>
             <div class="space-x-4">
                 <a href="/admin" class="text-sm font-semibold text-gray-600 hover:text-indigo-600">
                     <i class="fas fa-user-shield"></i> Administración
@@ -206,12 +283,77 @@ html_landing = """
 
     <div class="max-w-6xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-2 gap-10 mt-6">
         <div class="space-y-6">
-            <div class="bg-white p-2 rounded-xl shadow-lg flex justify-center items-center bg-gray-50 h-64">
-                <img id="random-img-1" src="" class="rounded-lg w-full h-full object-cover hidden" alt="Foto STEM 1">
-                <i id="loader-img-1" class="fas fa-spinner fa-spin text-indigo-300 text-3xl"></i>
+            <div class="mark-stage" tabindex="0">
+                <svg viewBox="0 0 560 280" class="w-full h-auto" role="img"
+                     aria-label="Núcleo protegido con servidores y procesador que distribuye contenido a cuatro sitios web publicados.">
+                    <defs>
+                        <linearGradient id="mark-shield" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="var(--shield-a)"/><stop offset="1" stop-color="var(--shield-b)"/>
+                        </linearGradient>
+                    </defs>
+
+                    <g fill="none" stroke="var(--trace)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path id="mark-a" d="M196,92 H152 V70 H124"/>
+                        <path id="mark-b" d="M196,144 H152 V196 H124"/>
+                        <path id="mark-c" d="M364,92 H408 V70 H436"/>
+                        <path id="mark-d" d="M364,144 H408 V196 H436"/>
+                    </g>
+                    <g fill="none" stroke="var(--pulse)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="100">
+                        <use href="#mark-a" class="mark-pulse"/><use href="#mark-b" class="mark-pulse mark-d1"/>
+                        <use href="#mark-c" class="mark-pulse mark-d2"/><use href="#mark-d" class="mark-pulse mark-d3"/>
+                    </g>
+
+                    <g class="mark-win mark-w1">
+                        <rect x="52" y="44" width="72" height="52" rx="7" fill="var(--win-fill)" stroke="var(--line)" stroke-width="2.5" stroke-linejoin="round"/>
+                        <rect x="52" y="44" width="72" height="14" rx="7" fill="var(--win-bar)"/><rect x="52" y="51" width="72" height="7" fill="var(--win-bar)"/>
+                        <rect x="62" y="68" width="40" height="5" rx="2.5" fill="var(--win-text)"/><rect x="62" y="80" width="28" height="5" rx="2.5" fill="var(--win-text)"/>
+                    </g>
+                    <g class="mark-win mark-w2">
+                        <rect x="52" y="170" width="72" height="52" rx="7" fill="var(--win-fill)" stroke="var(--line)" stroke-width="2.5" stroke-linejoin="round"/>
+                        <rect x="52" y="170" width="72" height="14" rx="7" fill="var(--win-bar)"/><rect x="52" y="177" width="72" height="7" fill="var(--win-bar)"/>
+                        <rect x="62" y="194" width="40" height="5" rx="2.5" fill="var(--win-text)"/><rect x="62" y="206" width="28" height="5" rx="2.5" fill="var(--win-text)"/>
+                    </g>
+                    <g class="mark-win mark-w3">
+                        <rect x="436" y="44" width="72" height="52" rx="7" fill="var(--win-fill)" stroke="var(--line)" stroke-width="2.5" stroke-linejoin="round"/>
+                        <rect x="436" y="44" width="72" height="14" rx="7" fill="var(--win-bar)"/><rect x="436" y="51" width="72" height="7" fill="var(--win-bar)"/>
+                        <rect x="446" y="68" width="40" height="5" rx="2.5" fill="var(--win-text)"/><rect x="446" y="80" width="28" height="5" rx="2.5" fill="var(--win-text)"/>
+                    </g>
+                    <g class="mark-win mark-w4">
+                        <rect x="436" y="170" width="72" height="52" rx="7" fill="var(--win-fill)" stroke="var(--line)" stroke-width="2.5" stroke-linejoin="round"/>
+                        <rect x="436" y="170" width="72" height="14" rx="7" fill="var(--win-bar)"/><rect x="436" y="177" width="72" height="7" fill="var(--win-bar)"/>
+                        <rect x="446" y="194" width="40" height="5" rx="2.5" fill="var(--win-text)"/><rect x="446" y="206" width="28" height="5" rx="2.5" fill="var(--win-text)"/>
+                    </g>
+
+                    <g class="mark-core">
+                        <path d="M280,22 L190,60 C190,152 228,202 280,226 C332,202 370,152 370,60 Z"
+                              fill="var(--shield-fill)" stroke="url(#mark-shield)" stroke-width="4.5" stroke-linejoin="round"/>
+
+                        <g fill="var(--unit-fill)" stroke="var(--line)" stroke-width="2.2">
+                            <rect x="224" y="76" width="112" height="20" rx="6"/>
+                            <rect x="228" y="104" width="104" height="20" rx="6"/>
+                        </g>
+                        <g fill="var(--accent)">
+                            <circle class="mark-led" cx="238" cy="86" r="3.6"/>
+                            <circle class="mark-led mark-e1" cx="242" cy="114" r="3.6"/>
+                        </g>
+                        <g fill="var(--unit-bar)">
+                            <rect x="290" y="83" width="32" height="5" rx="2.5"/>
+                            <rect x="290" y="111" width="24" height="5" rx="2.5"/>
+                        </g>
+
+                        <g stroke="var(--line)" stroke-width="2.2" stroke-linecap="round">
+                            <path d="M252,136 V131 M270,136 V129 M290,136 V129 M308,136 V131"/>
+                            <path d="M252,168 V177 M270,168 V179 M290,168 V179 M308,168 V177"/>
+                            <path d="M236,144 H227 M236,160 H227 M324,144 H333 M324,160 H333"/>
+                        </g>
+                        <rect x="236" y="134" width="88" height="34" rx="7" fill="var(--chip)"/>
+                        <rect x="250" y="143" width="60" height="16" rx="4" fill="var(--chip-core)"/>
+                        <circle class="mark-led mark-e2" cx="280" cy="151" r="4.2" fill="var(--accent)"/>
+                    </g>
+                </svg>
             </div>
             <div class="text-center p-4">
-                <h2 class="text-3xl font-extrabold text-gray-800">Tus Sitios Web</h2>
+                <h2 class="text-3xl font-extrabold text-gray-800 tracking-tight">WTTF <span class="text-indigo-500">-</span> WEB SITES</h2>
                 <p class="text-gray-600 mt-2">Gestiona y visualiza tus proyectos en un solo lugar.</p>
             </div>
         </div>
@@ -226,7 +368,19 @@ html_landing = """
         </div>
     </div>
 
+    <footer class="max-w-6xl mx-auto px-6 pb-10 pt-4">
+        <div class="border-t border-gray-200 pt-6 text-center text-sm text-gray-500">
+            Autor: <span class="font-semibold text-gray-700">MSc. Rafael David Rincon Villamizar</span>
+            <span class="text-gray-300 mx-1">|</span>
+            <span class="font-semibold text-indigo-600">Welcome To The Future</span>
+            <span class="text-gray-300 mx-1">|</span>
+            Copyright &copy; <span id="footer-year">2026</span>
+        </div>
+    </footer>
+
     <script>
+        document.getElementById('footer-year').textContent = new Date().getFullYear();
+
         async function loadSites() {
             const res = await fetch('/api/sites');
             const list = await res.json();
@@ -254,28 +408,6 @@ html_landing = """
             });
         }
         loadSites();
-
-        async function loadRandomImages() {
-            try {
-                const res = await fetch('/api/random_images');
-                const data = await res.json();
-                
-                if (data.images && data.images.length > 0) {
-                    const img1 = document.getElementById('random-img-1');
-                    img1.src = '/static/' + data.images[0];
-                    img1.onload = () => { 
-                        img1.classList.remove('hidden'); 
-                        document.getElementById('loader-img-1').classList.add('hidden'); 
-                    };
-                } else {
-                    document.getElementById('loader-img-1').classList.add('hidden');
-                }
-            } catch (e) {
-                console.error("Error cargando imágenes:", e);
-            }
-        }
-
-        loadRandomImages();
     </script>
 </body>
 </html>
@@ -732,16 +864,3 @@ async def delete_site(request: Request, site_id: str, x_admin_password: str = He
             
     return {"status": "deleted", "id": site_id}
 
-@app.get("/api/random_images")
-async def get_random_images():
-    valid_extensions = (".jpg", ".jpeg", ".png", ".webp", ".gif")
-    try:
-        files = [f for f in os.listdir(STATIC_DIR) 
-                 if f.lower().endswith(valid_extensions) and f.startswith("img")]
-        
-        if len(files) >= 1:
-            selected = random.sample(files, min(len(files), 2))
-            return {"images": selected}
-        return {"images": []}
-    except Exception:
-        return {"images": []}
